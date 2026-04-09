@@ -143,6 +143,35 @@ pub fn get_move(_game: &Game, turn: &i32, board: &Board, you: &Battlesnake) -> V
         }
     }
 
+    // --- SUPER SNAKE: Head-to-Head Danger Zones ---
+    // Identify squares that larger or equal snakes could move into next turn.
+    for opponent in opponents {
+        // Skip ourselves
+        if opponent.id == you.id {
+            continue;
+        }
+
+        let opp_head = &opponent.head;
+        
+        // The 4 squares the opponent could potentially move into next
+        let opp_next_moves = vec![
+            (opp_head.x + 1, opp_head.y),
+            (opp_head.x - 1, opp_head.y),
+            (opp_head.x, opp_head.y + 1),
+            (opp_head.x, opp_head.y - 1),
+        ];
+
+        // If they can kill us, treat their potential next moves as solid walls
+        if opponent.length >= you.length {
+            for (nx, ny) in opp_next_moves {
+                if my_head.x + 1 == nx && my_head.y == ny { is_move_safe.insert("right", false); }
+                if my_head.x - 1 == nx && my_head.y == ny { is_move_safe.insert("left", false); }
+                if my_head.x == nx && my_head.y + 1 == ny { is_move_safe.insert("up", false); }
+                if my_head.x == nx && my_head.y - 1 == ny { is_move_safe.insert("down", false); }
+            }
+        }
+    }
+
     
 
     // Are there any safe moves left?
