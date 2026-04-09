@@ -204,40 +204,41 @@ pub fn get_move(_game: &Game, turn: &i32, board: &Board, you: &Battlesnake) -> V
     let mut chosen = *safe_moves.choose(&mut rand::rng()).unwrap_or(&"up");
 
     // TODO: Step 4 - Move towards food instead of random
-    let food = &board.food;
+    // --- SUPER SNAKE: Dynamic Targeting ---
+    let mut target_move = None;
 
-    if !food.is_empty() && !safe_moves.is_empty() {
-        // 1. Find the closest food using Manhattan distance
-        let mut closest_food = &food[0];
-        let mut min_distance = i32::MAX;
+    // STRATEGY 1: Are we smaller than other snakes, or hungry? Hunt Food!
+    let mut is_biggest = true;
+    for opponent in opponents {
+        if opponent.id != you.id && opponent.length >= you.length {
+            is_biggest = false;
+        }
+    }
 
-        for f in food {
-            let distance = (my_head.x - f.x).abs() + (my_head.y - f.y).abs();
-            if distance < min_distance {
-                min_distance = distance;
-                closest_food = f;
+    if !is_biggest || you.health < 40 {
+        // Find the absolute closest food by REAL path distance, not Manhattan
+        for f in &board.food {
+            if let Some(best_move) = find_path_to_target(my_head, f.x, f.y, board, &safe_moves) {
+                target_move = Some(best_move);
+                break; // Go to the first reachable food we find
             }
         }
-
-        // 2. Determine which safe moves take us closer to that specific food
-        let mut moves_towards_food = Vec::new();
-
-        if closest_food.x < my_head.x && safe_moves.contains(&"left") {
-            moves_towards_food.push("left");
-        } else if closest_food.x > my_head.x && safe_moves.contains(&"right") {
-            moves_towards_food.push("right");
+    } else {
+        // STRATEGY 2: We are the apex predator. Hunt smaller snakes!
+        for opponent in opponents {
+            if opponent.id != you.id && opponent.length < you.length {
+                // Pathfind directly to their head to cut them off
+                if let Some(best_move) = find_path_to_target(my_head, opponent.head.x, opponent.head.y, board, &safe_moves) {
+                    target_move = Some(best_move);
+                    break; 
+                }
+            }
         }
+    }
 
-        if closest_food.y < my_head.y && safe_moves.contains(&"down") {
-            moves_towards_food.push("down");
-        } else if closest_food.y > my_head.y && safe_moves.contains(&"up") {
-            moves_towards_food.push("up");
-        }
-
-        // 3. If we found safe moves towards food, pick one randomly from that smaller list
-        if !moves_towards_food.is_empty() {
-            chosen = *moves_towards_food.choose(&mut rand::rng()).unwrap();
-        }
+    // Apply our calculated strategy, or default to a safe move if no targets are reachable
+    if let Some(winning_move) = target_move {
+        chosen = winning_move;
     }
 
     info!("MOVE {}: {}", turn, chosen);
