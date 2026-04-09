@@ -13,8 +13,8 @@
 use log::info;
 use rand::seq::IndexedRandom;
 use serde_json::{json, Value};
-use std::collections::HashMap;
 
+use std::collections::{HashMap, HashSet, VecDeque};
 use crate::{Battlesnake, Board, Game};
 
 // info is called when you create your Battlesnake on play.battlesnake.com
@@ -146,11 +146,29 @@ pub fn get_move(_game: &Game, turn: &i32, board: &Board, you: &Battlesnake) -> V
     
 
     // Are there any safe moves left?
-    let safe_moves = is_move_safe
+    let mut safe_moves = is_move_safe
         .into_iter()
         .filter(|&(_, v)| v)
         .map(|(k, _)| k)
         .collect::<Vec<_>>();
+
+    // TODO: Advanced Survival - Flood Fill
+    // Filter out safe moves that lead into a space smaller than our own body
+    safe_moves.retain(|&move_dir| {
+        let (next_x, next_y) = match move_dir {
+            "up" => (my_head.x, my_head.y + 1),
+            "down" => (my_head.x, my_head.y - 1),
+            "left" => (my_head.x - 1, my_head.y),
+            "right" => (my_head.x + 1, my_head.y),
+            _ => (my_head.x, my_head.y),
+        };
+
+        let available_space = evaluate_space(next_x, next_y, board);
+        
+        // Keep the move ONLY if it provides more space than our current length
+        // (Or if it's our only option left, we'll take our chances!)
+        available_space >= you.length || safe_moves.len() == 1
+    });
 
     // Default to a random safe move
     // We use unwrap_or(&"up") just in case there are 0 safe moves left, so the server doesn't crash!
@@ -195,4 +213,50 @@ pub fn get_move(_game: &Game, turn: &i32, board: &Board, you: &Battlesnake) -> V
 
     info!("MOVE {}: {}", turn, chosen);
     json!({ "move": chosen })
+}
+
+// Helper function to evaluate how much open space is accessible from a specific coordinate
+fn evaluate_space(start_x: i32, start_y: i32, board: &Board) -> i32 {
+    let mut queue = VecDeque::new();
+    let mut visited = HashSet::new();
+
+    // 1. Build a quick lookup of all obstacles (snakes)
+    let mut obstacles = HashSet::new();
+    for snake in &board.snakes {
+        for body_part in &snake.body {
+            obstacles.insert((body_part.x, body_part.y));
+        }
+    }
+
+    // 2. Start the flood fill from our chosen coordinate
+    queue.push_back((start_x, start_y));
+    visited.insert((start_x, start_y));
+
+    let mut space = 0;
+
+    // 3. Keep expanding outward until we hit walls or snakes
+    while let Some((x, y)) = queue.pop_front() {
+        space += 1;
+
+        // Check all 4 adjacent directions
+        let neighbors = vec![
+            (x + 1, y), // Right
+            (x - 1, y), // Left
+            (x, y + 1), // Up
+            (x, y - 1), // Down
+        ];
+
+        for (nx, ny) in neighbors {
+            // Is it out of bounds?
+            if nx >= 0 && nx < board.width && ny >= 0 && ny < board.height as i32 {
+                // Is it an obstacle or already visited?
+                if !obstacles.contains(&(nx, ny)) && !visited.contains(&(nx, ny)) {
+                    visited.insert((nx, ny));
+                    queue.push_back((nx, ny));
+                }
+            }
+        }
+    }
+
+    space
 }
