@@ -73,9 +73,26 @@ pub fn get_move(_game: &Game, turn: &i32, _board: &Board, you: &Battlesnake) -> 
         is_move_safe.insert("up", false);
     }
 
-    // TODO: Step 1 - Prevent your Battlesnake from moving out of bounds
-    // let board_width = &board.width;
-    // let board_height = &board.height;
+    // TODO: Step 1 - Prevent Battlesnake from moving out of bounds
+    let board_width = board.width;
+    let board_height = board.height as i32; // Cast to i32 to match your Coord struct
+
+    // The snake is on the left edge
+    if my_head.x == 0 {
+        is_move_safe.insert("left", false);
+    }
+    // The snake is on the right edge
+    if my_head.x == board_width - 1 {
+        is_move_safe.insert("right", false);
+    }
+    // The snake is on the bottom edge
+    if my_head.y == 0 {
+        is_move_safe.insert("down", false);
+    }
+    // The snake is on the top edge
+    if my_head.y == board_height - 1 {
+        is_move_safe.insert("up", false);
+    }
 
     // TODO: Step 2 - Prevent your Battlesnake from colliding with itself
     // let my_body = &you.body;
