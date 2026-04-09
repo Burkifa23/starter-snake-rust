@@ -94,8 +94,28 @@ pub fn get_move(_game: &Game, turn: &i32, _board: &Board, you: &Battlesnake) -> 
         is_move_safe.insert("up", false);
     }
 
-    // TODO: Step 2 - Prevent your Battlesnake from colliding with itself
-    // let my_body = &you.body;
+    // TODO: Step 2 - Prevent Battlesnake from colliding with itself
+    let my_body = &you.body;
+
+    // Loop through every coordinate in your snake's body
+    for body_part in my_body {
+        // Is there a body part immediately to the left of the head?
+        if body_part.x == my_head.x - 1 && body_part.y == my_head.y {
+            is_move_safe.insert("left", false);
+        }
+        // Is there a body part immediately to the right of the head?
+        if body_part.x == my_head.x + 1 && body_part.y == my_head.y {
+            is_move_safe.insert("right", false);
+        }
+        // Is there a body part immediately below the head?
+        if body_part.x == my_head.x && body_part.y == my_head.y - 1 {
+            is_move_safe.insert("down", false);
+        }
+        // Is there a body part immediately above the head?
+        if body_part.x == my_head.x && body_part.y == my_head.y + 1 {
+            is_move_safe.insert("up", false);
+        }
+    }
 
     // TODO: Step 3 - Prevent your Battlesnake from colliding with other Battlesnakes
     // let opponents = &board.snakes;
