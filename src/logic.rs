@@ -15,7 +15,7 @@ use rand::seq::IndexedRandom;
 use serde_json::{json, Value};
 
 use std::collections::{HashMap, HashSet, VecDeque};
-use crate::{Battlesnake, Board, Game};
+use crate::{Battlesnake, Board, Coord, Game};
 
 // info is called when you create your Battlesnake on play.battlesnake.com
 // and controls your Battlesnake's appearance
@@ -182,7 +182,9 @@ pub fn get_move(_game: &Game, turn: &i32, board: &Board, you: &Battlesnake) -> V
         .collect::<Vec<_>>();
 
     // TODO: Advanced Survival - Flood Fill
-    // Filter out safe moves that lead into a space smaller than our own body
+    // Grab the initial count BEFORE we start mutating the list
+    let initial_safe_count = safe_moves.len();
+
     safe_moves.retain(|&move_dir| {
         let (next_x, next_y) = match move_dir {
             "up" => (my_head.x, my_head.y + 1),
@@ -196,7 +198,7 @@ pub fn get_move(_game: &Game, turn: &i32, board: &Board, you: &Battlesnake) -> V
         
         // Keep the move ONLY if it provides more space than our current length
         // (Or if it's our only option left, we'll take our chances!)
-        available_space >= you.length || safe_moves.len() == 1
+        available_space >= you.length || initial_safe_count == 1
     });
 
     // Default to a random safe move
@@ -292,7 +294,7 @@ fn evaluate_space(start_x: i32, start_y: i32, board: &Board) -> i32 {
 }
 
 // Helper function to find the exact first move required to navigate around obstacles to a target
-fn find_path_to_target(my_head: &Coord, target_x: i32, target_y: i32, board: &Board, safe_moves: &[&str]) -> Option<&'static str> {
+fn find_path_to_target(my_head: &Coord, target_x: i32, target_y: i32, board: &Board, safe_moves: &[&'static str]) -> Option<&'static str> {
     let mut queue = VecDeque::new();
     let mut visited = HashSet::new();
 
