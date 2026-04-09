@@ -45,7 +45,7 @@ pub fn end(_game: &Game, _turn: &i32, _board: &Board, _you: &Battlesnake) {
 // move is called on every turn and returns your next move
 // Valid moves are "up", "down", "left", or "right"
 // See https://docs.battlesnake.com/api/example-move for available data
-pub fn get_move(_game: &Game, turn: &i32, _board: &Board, you: &Battlesnake) -> Value {
+pub fn get_move(_game: &Game, turn: &i32, board: &Board, you: &Battlesnake) -> Value {
     let mut is_move_safe: HashMap<_, _> = vec![
         ("up", true),
         ("down", true),
@@ -143,15 +143,7 @@ pub fn get_move(_game: &Game, turn: &i32, _board: &Board, you: &Battlesnake) -> 
         }
     }
 
-    // Are there any safe moves left?
-    let safe_moves = is_move_safe
-        .into_iter()
-        .filter(|&(_, v)| v)
-        .map(|(k, _)| k)
-        .collect::<Vec<_>>();
-
-    // Choose a random move from the safe ones
-    let chosen = safe_moves.choose(&mut rand::rng()).unwrap();
+    
 
     // Are there any safe moves left?
     let safe_moves = is_move_safe
@@ -162,7 +154,7 @@ pub fn get_move(_game: &Game, turn: &i32, _board: &Board, you: &Battlesnake) -> 
 
     // Default to a random safe move
     // We use unwrap_or(&"up") just in case there are 0 safe moves left, so the server doesn't crash!
-    let mut chosen = safe_moves.choose(&mut rand::rng()).unwrap_or(&"up");
+    let mut chosen = *safe_moves.choose(&mut rand::rng()).unwrap_or(&"up");
 
     // TODO: Step 4 - Move towards food instead of random
     let food = &board.food;
@@ -197,13 +189,9 @@ pub fn get_move(_game: &Game, turn: &i32, _board: &Board, you: &Battlesnake) -> 
 
         // 3. If we found safe moves towards food, pick one randomly from that smaller list
         if !moves_towards_food.is_empty() {
-            chosen = moves_towards_food.choose(&mut rand::rng()).unwrap();
+            chosen = *moves_towards_food.choose(&mut rand::rng()).unwrap();
         }
     }
-
-    info!("MOVE {}: {}", turn, chosen);
-    json!({ "move": chosen })
-}
 
     info!("MOVE {}: {}", turn, chosen);
     json!({ "move": chosen })
