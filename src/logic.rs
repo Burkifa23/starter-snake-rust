@@ -153,8 +153,57 @@ pub fn get_move(_game: &Game, turn: &i32, _board: &Board, you: &Battlesnake) -> 
     // Choose a random move from the safe ones
     let chosen = safe_moves.choose(&mut rand::rng()).unwrap();
 
-    // TODO: Step 4 - Move towards food instead of random, to regain health and survive longer
-    // let food = &board.food;
+    // Are there any safe moves left?
+    let safe_moves = is_move_safe
+        .into_iter()
+        .filter(|&(_, v)| v)
+        .map(|(k, _)| k)
+        .collect::<Vec<_>>();
+
+    // Default to a random safe move
+    // We use unwrap_or(&"up") just in case there are 0 safe moves left, so the server doesn't crash!
+    let mut chosen = safe_moves.choose(&mut rand::rng()).unwrap_or(&"up");
+
+    // TODO: Step 4 - Move towards food instead of random
+    let food = &board.food;
+
+    if !food.is_empty() && !safe_moves.is_empty() {
+        // 1. Find the closest food using Manhattan distance
+        let mut closest_food = &food[0];
+        let mut min_distance = i32::MAX;
+
+        for f in food {
+            let distance = (my_head.x - f.x).abs() + (my_head.y - f.y).abs();
+            if distance < min_distance {
+                min_distance = distance;
+                closest_food = f;
+            }
+        }
+
+        // 2. Determine which safe moves take us closer to that specific food
+        let mut moves_towards_food = Vec::new();
+
+        if closest_food.x < my_head.x && safe_moves.contains(&"left") {
+            moves_towards_food.push("left");
+        } else if closest_food.x > my_head.x && safe_moves.contains(&"right") {
+            moves_towards_food.push("right");
+        }
+
+        if closest_food.y < my_head.y && safe_moves.contains(&"down") {
+            moves_towards_food.push("down");
+        } else if closest_food.y > my_head.y && safe_moves.contains(&"up") {
+            moves_towards_food.push("up");
+        }
+
+        // 3. If we found safe moves towards food, pick one randomly from that smaller list
+        if !moves_towards_food.is_empty() {
+            chosen = moves_towards_food.choose(&mut rand::rng()).unwrap();
+        }
+    }
+
+    info!("MOVE {}: {}", turn, chosen);
+    json!({ "move": chosen })
+}
 
     info!("MOVE {}: {}", turn, chosen);
     json!({ "move": chosen })
