@@ -289,3 +289,58 @@ fn evaluate_space(start_x: i32, start_y: i32, board: &Board) -> i32 {
 
     space
 }
+
+// Helper function to find the exact first move required to navigate around obstacles to a target
+fn find_path_to_target(my_head: &Coord, target_x: i32, target_y: i32, board: &Board, safe_moves: &[&str]) -> Option<&'static str> {
+    let mut queue = VecDeque::new();
+    let mut visited = HashSet::new();
+
+    // 1. Map all obstacles (Snake bodies)
+    let mut obstacles = HashSet::new();
+    for snake in &board.snakes {
+        for part in &snake.body {
+            obstacles.insert((part.x, part.y));
+        }
+    }
+
+    // 2. Prime the queue with our immediate safe moves
+    // By tracking the 'initial_direction', whichever path hits the target first
+    // will hand us the exact move we need to make right now to start that path.
+    for &direction in safe_moves {
+        let (nx, ny) = match direction {
+            "up" => (my_head.x, my_head.y + 1),
+            "down" => (my_head.x, my_head.y - 1),
+            "left" => (my_head.x - 1, my_head.y),
+            "right" => (my_head.x + 1, my_head.y),
+            _ => (my_head.x, my_head.y),
+        };
+        
+        if !obstacles.contains(&(nx, ny)) {
+            queue.push_back((nx, ny, direction));
+            visited.insert((nx, ny));
+        }
+    }
+
+    // 3. Explore the board like a maze
+    while let Some((x, y, initial_direction)) = queue.pop_front() {
+        // Target found! Return the move that started this successful path.
+        if x == target_x && y == target_y {
+            return Some(initial_direction);
+        }
+
+        // Check 4 neighbors
+        let neighbors = vec![(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)];
+
+        for (nx, ny) in neighbors {
+            if nx >= 0 && nx < board.width && ny >= 0 && ny < board.height as i32 {
+                if !obstacles.contains(&(nx, ny)) && !visited.contains(&(nx, ny)) {
+                    visited.insert((nx, ny));
+                    queue.push_back((nx, ny, initial_direction));
+                }
+            }
+        }
+    }
+    
+    // No path found (blocked off)
+    None 
+}
